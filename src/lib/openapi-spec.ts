@@ -1,0 +1,395 @@
+export const openApiSpec = {
+  openapi: "3.0.0",
+  info: {
+    title: "API Showcase",
+    version: "1.0.0",
+    description:
+      "REST API portfolio project integrating GitHub and Anthropic Claude AI. Built with Next.js 16 and deployed on Vercel.",
+    contact: {
+      email: "alaniel31@gmail.com",
+    },
+  },
+  servers: [
+    {
+      url: process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000",
+      description: "Server",
+    },
+  ],
+  tags: [
+    {
+      name: "GitHub",
+      description:
+        "GitHub REST API integration — public user profiles and repository data",
+    },
+    {
+      name: "Claude AI",
+      description:
+        "Anthropic Claude AI integration — conversational chat and text summarization",
+    },
+  ],
+  paths: {
+    "/api/github/user": {
+      get: {
+        tags: ["GitHub"],
+        summary: "Get GitHub user profile",
+        description:
+          "Returns public profile information for any GitHub user by username.",
+        operationId: "getGitHubUser",
+        parameters: [
+          {
+            name: "username",
+            in: "query",
+            required: true,
+            description: "GitHub username",
+            schema: { type: "string" },
+            example: "octocat",
+          },
+        ],
+        responses: {
+          "200": {
+            description: "User profile retrieved successfully",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/GitHubUser" },
+              },
+            },
+          },
+          "400": { $ref: "#/components/responses/BadRequest" },
+          "404": { $ref: "#/components/responses/NotFound" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
+    "/api/github/repos": {
+      get: {
+        tags: ["GitHub"],
+        summary: "List user repositories",
+        description:
+          "Returns a list of public repositories for a GitHub user. Supports sorting and pagination.",
+        operationId: "listGitHubRepos",
+        parameters: [
+          {
+            name: "username",
+            in: "query",
+            required: true,
+            schema: { type: "string" },
+            example: "vercel",
+          },
+          {
+            name: "sort",
+            in: "query",
+            required: false,
+            description: "Sort repositories by field",
+            schema: {
+              type: "string",
+              enum: ["stars", "updated", "name", "forks"],
+              default: "updated",
+            },
+          },
+          {
+            name: "limit",
+            in: "query",
+            required: false,
+            description: "Maximum number of repositories to return (1–30)",
+            schema: { type: "integer", minimum: 1, maximum: 30, default: 10 },
+          },
+        ],
+        responses: {
+          "200": {
+            description: "List of repositories",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    total: { type: "integer" },
+                    repos: {
+                      type: "array",
+                      items: { $ref: "#/components/schemas/GitHubRepo" },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          "400": { $ref: "#/components/responses/BadRequest" },
+          "404": { $ref: "#/components/responses/NotFound" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
+    "/api/github/repo": {
+      get: {
+        tags: ["GitHub"],
+        summary: "Get repository details",
+        description:
+          "Returns detailed information for a single GitHub repository including stats and topics.",
+        operationId: "getGitHubRepo",
+        parameters: [
+          {
+            name: "owner",
+            in: "query",
+            required: true,
+            schema: { type: "string" },
+            example: "vercel",
+          },
+          {
+            name: "repo",
+            in: "query",
+            required: true,
+            schema: { type: "string" },
+            example: "next.js",
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Repository details",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/GitHubRepo" },
+              },
+            },
+          },
+          "400": { $ref: "#/components/responses/BadRequest" },
+          "404": { $ref: "#/components/responses/NotFound" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
+    "/api/ai/chat": {
+      post: {
+        tags: ["Claude AI"],
+        summary: "Chat with Claude",
+        description:
+          "Send a message to Anthropic Claude and receive a conversational response. Supports optional system prompt and token limit.",
+        operationId: "aiChat",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: { $ref: "#/components/schemas/ChatRequest" },
+              example: {
+                message: "Explain REST APIs in simple terms",
+                system: "You are a helpful, concise developer assistant",
+                maxTokens: 512,
+              },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Claude AI response",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/ChatResponse" },
+              },
+            },
+          },
+          "400": { $ref: "#/components/responses/BadRequest" },
+          "503": { $ref: "#/components/responses/ServiceUnavailable" },
+        },
+      },
+    },
+    "/api/ai/summarize": {
+      post: {
+        tags: ["Claude AI"],
+        summary: "Summarize text",
+        description:
+          "Summarize any text using Claude AI. Supports target word count and output language.",
+        operationId: "aiSummarize",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: { $ref: "#/components/schemas/SummarizeRequest" },
+              example: {
+                text: "Next.js is a React framework for building full-stack web applications. You use React Components to build user interfaces, and Next.js for additional features and optimizations. Under the hood, Next.js also abstracts and automatically configures tooling needed for React, like bundling, compiling, and more.",
+                maxLength: 30,
+                language: "Spanish",
+              },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Summary result",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/SummarizeResponse" },
+              },
+            },
+          },
+          "400": { $ref: "#/components/responses/BadRequest" },
+          "503": { $ref: "#/components/responses/ServiceUnavailable" },
+        },
+      },
+    },
+  },
+  components: {
+    schemas: {
+      GitHubUser: {
+        type: "object",
+        properties: {
+          login: { type: "string", example: "octocat" },
+          name: { type: "string", nullable: true, example: "The Octocat" },
+          bio: { type: "string", nullable: true },
+          avatar_url: { type: "string", format: "uri" },
+          html_url: { type: "string", format: "uri" },
+          public_repos: { type: "integer", example: 8 },
+          followers: { type: "integer", example: 14000 },
+          following: { type: "integer", example: 9 },
+          location: { type: "string", nullable: true },
+          blog: { type: "string", nullable: true },
+          company: { type: "string", nullable: true },
+          created_at: { type: "string", format: "date-time" },
+        },
+      },
+      GitHubRepo: {
+        type: "object",
+        properties: {
+          name: { type: "string", example: "next.js" },
+          full_name: { type: "string", example: "vercel/next.js" },
+          description: { type: "string", nullable: true },
+          html_url: { type: "string", format: "uri" },
+          stargazers_count: { type: "integer", example: 120000 },
+          forks_count: { type: "integer", example: 26000 },
+          watchers_count: { type: "integer" },
+          language: { type: "string", nullable: true, example: "TypeScript" },
+          topics: { type: "array", items: { type: "string" } },
+          open_issues_count: { type: "integer" },
+          updated_at: { type: "string", format: "date-time" },
+          created_at: { type: "string", format: "date-time" },
+          private: { type: "boolean", example: false },
+          fork: { type: "boolean" },
+          license: {
+            type: "object",
+            nullable: true,
+            properties: {
+              spdx_id: { type: "string", example: "MIT" },
+              name: { type: "string" },
+            },
+          },
+        },
+      },
+      ChatRequest: {
+        type: "object",
+        required: ["message"],
+        properties: {
+          message: {
+            type: "string",
+            description: "User message to send to Claude",
+            example: "Explain REST APIs in simple terms",
+          },
+          system: {
+            type: "string",
+            description: "Optional system prompt to set Claude's behavior",
+            example: "You are a helpful developer assistant. Be concise.",
+          },
+          maxTokens: {
+            type: "integer",
+            description: "Maximum tokens in the response (1–4096)",
+            minimum: 1,
+            maximum: 4096,
+            default: 1024,
+          },
+        },
+      },
+      ChatResponse: {
+        type: "object",
+        properties: {
+          response: {
+            type: "string",
+            description: "Claude's text response",
+          },
+          model: { type: "string", example: "claude-haiku-4-5-20251001" },
+          usage: {
+            type: "object",
+            properties: {
+              input_tokens: { type: "integer" },
+              output_tokens: { type: "integer" },
+            },
+          },
+        },
+      },
+      SummarizeRequest: {
+        type: "object",
+        required: ["text"],
+        properties: {
+          text: {
+            type: "string",
+            description: "Text to summarize (min 50 chars)",
+            minLength: 50,
+          },
+          maxLength: {
+            type: "integer",
+            description: "Target summary length in words",
+            minimum: 10,
+            maximum: 500,
+            default: 100,
+          },
+          language: {
+            type: "string",
+            description: "Output language for the summary",
+            example: "Spanish",
+            default: "English",
+          },
+        },
+      },
+      SummarizeResponse: {
+        type: "object",
+        properties: {
+          summary: { type: "string" },
+          wordCount: { type: "integer" },
+          model: { type: "string" },
+        },
+      },
+      Error: {
+        type: "object",
+        properties: {
+          error: { type: "string" },
+          details: { type: "string" },
+        },
+      },
+    },
+    responses: {
+      BadRequest: {
+        description: "Invalid request parameters",
+        content: {
+          "application/json": {
+            schema: { $ref: "#/components/schemas/Error" },
+            example: { error: "Bad Request", details: "username is required" },
+          },
+        },
+      },
+      NotFound: {
+        description: "Resource not found",
+        content: {
+          "application/json": {
+            schema: { $ref: "#/components/schemas/Error" },
+            example: { error: "Not Found", details: "User 'xyz' does not exist" },
+          },
+        },
+      },
+      InternalError: {
+        description: "Internal server error",
+        content: {
+          "application/json": {
+            schema: { $ref: "#/components/schemas/Error" },
+          },
+        },
+      },
+      ServiceUnavailable: {
+        description: "AI service unavailable — ANTHROPIC_API_KEY not configured",
+        content: {
+          "application/json": {
+            schema: { $ref: "#/components/schemas/Error" },
+            example: {
+              error: "Service Unavailable",
+              details: "ANTHROPIC_API_KEY is not configured",
+            },
+          },
+        },
+      },
+    },
+  },
+};
