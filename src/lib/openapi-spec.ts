@@ -4,7 +4,7 @@ export const openApiSpec = {
     title: "API Showcase",
     version: "1.0.0",
     description:
-      "REST API portfolio project integrating GitHub and Anthropic Claude AI. Built with Next.js 16 and deployed on Vercel.",
+      "REST API portfolio project integrating GitHub, Anthropic Claude AI, Stripe and Supabase. Built with Next.js 16 and deployed on Vercel.",
     contact: {
       email: "alaniel31@gmail.com",
     },
@@ -18,13 +18,19 @@ export const openApiSpec = {
   tags: [
     {
       name: "GitHub",
-      description:
-        "GitHub REST API integration — public user profiles and repository data",
+      description: "GitHub REST API integration — public user profiles and repository data",
     },
     {
       name: "Claude AI",
-      description:
-        "Anthropic Claude AI integration — conversational chat and text summarization",
+      description: "Anthropic Claude AI integration — conversational chat and text summarization",
+    },
+    {
+      name: "Stripe",
+      description: "Stripe payments integration — checkout sessions, products and webhook events",
+    },
+    {
+      name: "Supabase",
+      description: "Supabase database integration — full CRUD over a notes table with PostgreSQL",
     },
   ],
   paths: {
@@ -224,6 +230,196 @@ export const openApiSpec = {
         },
       },
     },
+    "/api/stripe/products": {
+      get: {
+        tags: ["Stripe"],
+        summary: "List active products",
+        description: "Returns all active Stripe products with their associated prices.",
+        operationId: "stripeListProducts",
+        responses: {
+          "200": {
+            description: "List of products",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/StripeProductsResponse" },
+              },
+            },
+          },
+          "503": { $ref: "#/components/responses/ServiceUnavailable" },
+        },
+      },
+    },
+    "/api/stripe/checkout": {
+      post: {
+        tags: ["Stripe"],
+        summary: "Create a checkout session",
+        description: "Creates a Stripe Checkout session and returns the redirect URL.",
+        operationId: "stripeCreateCheckout",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: { $ref: "#/components/schemas/StripeCheckoutRequest" },
+              example: {
+                items: [{ name: "Pro Plan", amount: 2900, quantity: 1, currency: "usd" }],
+              },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Checkout session created",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/StripeCheckoutResponse" },
+              },
+            },
+          },
+          "400": { $ref: "#/components/responses/BadRequest" },
+          "503": { $ref: "#/components/responses/ServiceUnavailable" },
+        },
+      },
+    },
+    "/api/stripe/webhook": {
+      post: {
+        tags: ["Stripe"],
+        summary: "Stripe webhook receiver",
+        description:
+          "Receives Stripe webhook events (checkout.session.completed, payment_intent.succeeded, etc.). Configure this URL in your Stripe dashboard.",
+        operationId: "stripeWebhook",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: { type: "object", description: "Raw Stripe event object" },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Event received",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    received: { type: "boolean" },
+                    type: { type: "string", example: "checkout.session.completed" },
+                  },
+                },
+              },
+            },
+          },
+          "400": { $ref: "#/components/responses/BadRequest" },
+        },
+      },
+    },
+    "/api/supabase/notes": {
+      get: {
+        tags: ["Supabase"],
+        summary: "List notes",
+        description: "Returns a paginated list of notes ordered by creation date.",
+        operationId: "supabaseListNotes",
+        parameters: [
+          {
+            name: "limit",
+            in: "query",
+            schema: { type: "integer", minimum: 1, maximum: 100, default: 20 },
+          },
+          {
+            name: "offset",
+            in: "query",
+            schema: { type: "integer", minimum: 0, default: 0 },
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Paginated list of notes",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/NoteListResponse" },
+              },
+            },
+          },
+          "503": { $ref: "#/components/responses/ServiceUnavailable" },
+        },
+      },
+      post: {
+        tags: ["Supabase"],
+        summary: "Create a note",
+        description: "Inserts a new note into the database and returns the created record.",
+        operationId: "supabaseCreateNote",
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: { $ref: "#/components/schemas/NoteCreate" },
+              example: { title: "Meeting notes", content: "Discuss API design..." },
+            },
+          },
+        },
+        responses: {
+          "201": {
+            description: "Note created",
+            content: {
+              "application/json": { schema: { $ref: "#/components/schemas/Note" } },
+            },
+          },
+          "400": { $ref: "#/components/responses/BadRequest" },
+          "503": { $ref: "#/components/responses/ServiceUnavailable" },
+        },
+      },
+    },
+    "/api/supabase/notes/{id}": {
+      get: {
+        tags: ["Supabase"],
+        summary: "Get note by ID",
+        operationId: "supabaseGetNote",
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
+        responses: {
+          "200": {
+            description: "Note found",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/Note" } } },
+          },
+          "404": { $ref: "#/components/responses/NotFound" },
+          "503": { $ref: "#/components/responses/ServiceUnavailable" },
+        },
+      },
+      patch: {
+        tags: ["Supabase"],
+        summary: "Update a note",
+        operationId: "supabaseUpdateNote",
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: { $ref: "#/components/schemas/NoteUpdate" },
+              example: { title: "Updated title" },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Note updated",
+            content: { "application/json": { schema: { $ref: "#/components/schemas/Note" } } },
+          },
+          "400": { $ref: "#/components/responses/BadRequest" },
+          "404": { $ref: "#/components/responses/NotFound" },
+          "503": { $ref: "#/components/responses/ServiceUnavailable" },
+        },
+      },
+      delete: {
+        tags: ["Supabase"],
+        summary: "Delete a note",
+        operationId: "supabaseDeleteNote",
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
+        responses: {
+          "204": { description: "Note deleted successfully" },
+          "503": { $ref: "#/components/responses/ServiceUnavailable" },
+        },
+      },
+    },
   },
   components: {
     schemas: {
@@ -348,6 +544,103 @@ export const openApiSpec = {
         properties: {
           error: { type: "string" },
           details: { type: "string" },
+        },
+      },
+      StripeCheckoutRequest: {
+        type: "object",
+        required: ["items"],
+        properties: {
+          items: {
+            type: "array",
+            minItems: 1,
+            items: {
+              type: "object",
+              required: ["name", "amount"],
+              properties: {
+                name: { type: "string", example: "Pro Plan" },
+                amount: { type: "integer", description: "Price in cents", example: 2900 },
+                quantity: { type: "integer", minimum: 1, default: 1 },
+                currency: { type: "string", default: "usd", example: "usd" },
+              },
+            },
+          },
+          successUrl: { type: "string", format: "uri", description: "Redirect URL on success" },
+          cancelUrl: { type: "string", format: "uri", description: "Redirect URL on cancel" },
+        },
+      },
+      StripeCheckoutResponse: {
+        type: "object",
+        properties: {
+          sessionId: { type: "string", example: "cs_test_..." },
+          url: { type: "string", format: "uri", description: "Stripe hosted checkout URL" },
+          amount_total: { type: "integer", example: 2900 },
+          currency: { type: "string", example: "usd" },
+          status: { type: "string", example: "open" },
+        },
+      },
+      StripeProductsResponse: {
+        type: "object",
+        properties: {
+          total: { type: "integer" },
+          products: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                id: { type: "string" },
+                name: { type: "string" },
+                description: { type: "string", nullable: true },
+                active: { type: "boolean" },
+                images: { type: "array", items: { type: "string" } },
+                prices: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      id: { type: "string" },
+                      currency: { type: "string" },
+                      unit_amount: { type: "integer", nullable: true },
+                      recurring: { type: "object", nullable: true },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      Note: {
+        type: "object",
+        properties: {
+          id: { type: "string", format: "uuid" },
+          title: { type: "string", example: "Meeting notes" },
+          content: { type: "string", nullable: true },
+          created_at: { type: "string", format: "date-time" },
+          updated_at: { type: "string", format: "date-time" },
+        },
+      },
+      NoteCreate: {
+        type: "object",
+        required: ["title"],
+        properties: {
+          title: { type: "string", minLength: 1, maxLength: 200, example: "Meeting notes" },
+          content: { type: "string", maxLength: 10000, example: "Discuss API design..." },
+        },
+      },
+      NoteUpdate: {
+        type: "object",
+        properties: {
+          title: { type: "string", minLength: 1, maxLength: 200 },
+          content: { type: "string", maxLength: 10000 },
+        },
+      },
+      NoteListResponse: {
+        type: "object",
+        properties: {
+          total: { type: "integer" },
+          limit: { type: "integer" },
+          offset: { type: "integer" },
+          notes: { type: "array", items: { $ref: "#/components/schemas/Note" } },
         },
       },
     },

@@ -7,24 +7,9 @@ const endpoints = [
     icon: "⬡",
     description: "Public GitHub data — users and repositories",
     items: [
-      {
-        method: "GET",
-        path: "/api/github/user",
-        description: "Get a user's public profile",
-        params: "?username=octocat",
-      },
-      {
-        method: "GET",
-        path: "/api/github/repos",
-        description: "List public repositories with sorting",
-        params: "?username=vercel&sort=stars&limit=10",
-      },
-      {
-        method: "GET",
-        path: "/api/github/repo",
-        description: "Get detailed repository info",
-        params: "?owner=vercel&repo=next.js",
-      },
+      { method: "GET", path: "/api/github/user", description: "Get a user's public profile" },
+      { method: "GET", path: "/api/github/repos", description: "List public repositories with sorting" },
+      { method: "GET", path: "/api/github/repo", description: "Get detailed repository info" },
     ],
   },
   {
@@ -33,18 +18,32 @@ const endpoints = [
     icon: "◈",
     description: "Anthropic Claude AI — text generation and processing",
     items: [
-      {
-        method: "POST",
-        path: "/api/ai/chat",
-        description: "Conversational chat with Claude",
-        params: '{ "message": "...", "system": "...", "maxTokens": 1024 }',
-      },
-      {
-        method: "POST",
-        path: "/api/ai/summarize",
-        description: "Summarize text with target length and language",
-        params: '{ "text": "...", "maxLength": 100, "language": "Spanish" }',
-      },
+      { method: "POST", path: "/api/ai/chat", description: "Conversational chat with Claude" },
+      { method: "POST", path: "/api/ai/summarize", description: "Summarize text with target length and language" },
+    ],
+  },
+  {
+    group: "Stripe",
+    color: "blue",
+    icon: "◇",
+    description: "Stripe payments — checkout sessions and webhooks",
+    items: [
+      { method: "GET", path: "/api/stripe/products", description: "List active products and prices" },
+      { method: "POST", path: "/api/stripe/checkout", description: "Create a hosted checkout session" },
+      { method: "POST", path: "/api/stripe/webhook", description: "Receive payment event webhooks" },
+    ],
+  },
+  {
+    group: "Supabase",
+    color: "green",
+    icon: "◉",
+    description: "Supabase PostgreSQL — full CRUD over notes table",
+    items: [
+      { method: "GET", path: "/api/supabase/notes", description: "List notes with pagination" },
+      { method: "POST", path: "/api/supabase/notes", description: "Create a new note" },
+      { method: "GET", path: "/api/supabase/notes/:id", description: "Get note by ID" },
+      { method: "PATCH", path: "/api/supabase/notes/:id", description: "Update a note" },
+      { method: "DELETE", path: "/api/supabase/notes/:id", description: "Delete a note" },
     ],
   },
 ];
@@ -52,6 +51,8 @@ const endpoints = [
 const methodColors: Record<string, string> = {
   GET: "bg-emerald-500/20 text-emerald-400 border-emerald-500/30",
   POST: "bg-blue-500/20 text-blue-400 border-blue-500/30",
+  PATCH: "bg-yellow-500/20 text-yellow-400 border-yellow-500/30",
+  DELETE: "bg-red-500/20 text-red-400 border-red-500/30",
 };
 
 const groupColors: Record<string, { border: string; bg: string; text: string; badge: string }> = {
@@ -67,9 +68,21 @@ const groupColors: Record<string, { border: string; bg: string; text: string; ba
     text: "text-orange-400",
     badge: "bg-orange-500/20 text-orange-300 border-orange-500/30",
   },
+  blue: {
+    border: "border-blue-500/30",
+    bg: "bg-blue-500/10",
+    text: "text-blue-400",
+    badge: "bg-blue-500/20 text-blue-300 border-blue-500/30",
+  },
+  green: {
+    border: "border-emerald-500/30",
+    bg: "bg-emerald-500/10",
+    text: "text-emerald-400",
+    badge: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30",
+  },
 };
 
-const stack = ["Next.js 16", "TypeScript", "Zod", "Anthropic SDK", "Vercel"];
+const stack = ["Next.js 16", "TypeScript", "Zod", "Anthropic SDK", "Stripe", "Supabase", "Vercel"];
 
 export default function Home() {
   return (
@@ -106,9 +119,9 @@ export default function Home() {
             </span>
           </h1>
           <p className="text-slate-400 text-lg max-w-2xl mb-8">
-            A production-ready REST API built with Next.js, integrating GitHub and
-            Anthropic Claude AI. Full OpenAPI 3.0 documentation with interactive
-            Swagger UI.
+            A production-ready REST API built with Next.js, integrating GitHub,
+            Claude AI, Stripe payments and Supabase. Full OpenAPI 3.0 docs with
+            interactive Swagger UI.
           </p>
           <div className="flex flex-wrap gap-3">
             <Link
